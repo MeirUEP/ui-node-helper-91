@@ -1,0 +1,1 @@
+[400, "{\"type\":\"error\",\"error\":{\"type\":\"invalid_request_error\",\"message\":\"Your account has not subscribed to this service yet. Please visit https://docs.aws.amazon.com/claude-platform to learn how to complete your subscription.\"}}"]
