@@ -1,0 +1,1 @@
+[403, "{\"Message\":\"User: arn:aws:sts::497634721151:assumed-role/l2-task-http_comfyanonymous_comfyui_3_37/d922ea6ba2f2495c894a670bc1132811 is not authorized to perform: bedrock:InvokeModel on resource: arn:aws:bedrock:us-east-2::foundation-model/anthropic.claude-haiku-4-5-20251001-v1:0 because no identity-based policy allows the bedrock:InvokeModel action\"}"]
