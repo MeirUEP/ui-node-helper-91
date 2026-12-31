@@ -1,0 +1,1 @@
+[403, "<ErrorResponse xmlns=\"https://sts.amazonaws.com/doc/2011-06-15/\">\n  <Error>\n    <Type>Sender</Type>\n    <Code>InvalidClientTokenId</Code>\n    <Message>The security token included in the request is invalid.</Message>\n  </Error>\n  <RequestId>18c9f077-15b9-4662-bd86-df0e960b1d4c</RequestId>\n</ErrorResponse>\n"]
